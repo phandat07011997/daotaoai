@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food AI Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .chat-container {
+            height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.agent {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.agent .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin: 0 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .message.agent .message-avatar {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+        }
+
+        .message-time {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+        }
+
+        .file-upload-container {
+            position: relative;
+            min-width: 120px;
+        }
+
+        .file-upload-btn {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        }
+
+        .file-upload-btn input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .selected-file {
+            margin-top: 8px;
+            font-size: 0.8rem;
+            color: #666;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            padding: 15px 20px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+            resize: none;
+            min-height: 50px;
+            max-height: 120px;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            min-width: 100px;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 15px 20px;
+            background: white;
+            border-radius: 20px;
+            border: 1px solid #e9ecef;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 5px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .file-preview {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 1px solid #e9ecef;
+        }
+
+        .file-preview img {
+            max-width: 200px;
+            max-height: 150px;
+            border-radius: 8px;
+        }
+
+        .file-preview .file-info {
+            margin-top: 8px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .scroll-to-bottom {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .scroll-to-bottom:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .input-group {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .file-upload-container {
+                min-width: auto;
+            }
+            
+            .chat-input {
+                min-height: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍽️ Food AI Agent</h1>
+            <p>Trợ lý AI thông minh về ẩm thực và dinh dưỡng</p>
+        </div>
+
+        <div class="chat-container">
+            <div class="chat-messages" id="chatMessages">
+                <div class="message agent">
+                    <div class="message-avatar">🍽️</div>
+                    <div class="message-content">
+                        Xin chào! Tôi là Food AI Agent, trợ lý AI chuyên về ẩm thực và dinh dưỡng. Tôi có thể giúp bạn:
+                        <br><br>
+                        • Tư vấn về công thức nấu ăn<br>
+                        • Phân tích giá trị dinh dưỡng<br>
+                        • Gợi ý thực đơn phù hợp<br>
+                        • Giải đáp thắc mắc về ẩm thực<br>
+                        • Phân tích hình ảnh món ăn<br><br>
+                        Hãy đặt câu hỏi hoặc upload ảnh món ăn để tôi có thể giúp bạn nhé!
+                        <div class="message-time" id="currentTime"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="typingIndicator">
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+                Food AI Agent đang soạn tin nhắn...
+            </div>
+
+            <div class="chat-input-container">
+                <div class="input-group">
+                    <div class="file-upload-container">
+                        <button class="file-upload-btn" onclick="document.getElementById('fileInput').click()">
+                            📎 Upload File
+                        </button>
+                        <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.txt" onchange="handleFileSelect(event)">
+                        <div class="selected-file" id="selectedFile"></div>
+                    </div>
+                    
+                    <textarea 
+                        class="chat-input" 
+                        id="chatInput" 
+                        placeholder="Nhập câu hỏi về ẩm thực, dinh dưỡng hoặc công thức nấu ăn..."
+                        rows="1"
+                        onkeydown="handleKeyDown(event)"
+                    ></textarea>
+                    
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                        Gửi
+                    </button>
+                </div>
+                
+                <div class="file-preview" id="filePreview" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <button class="scroll-to-bottom" id="scrollToBottom" onclick="scrollToBottom()">
+        ↓
+    </button>
+
+    <script>
+        let selectedFile = null;
+        let isStreaming = false;
+
+        // Hiển thị thời gian hiện tại
+        function updateCurrentTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('vi-VN');
+            document.getElementById('currentTime').textContent = timeString;
+        }
+        updateCurrentTime();
+        setInterval(updateCurrentTime, 1000);
+
+        // Xử lý chọn file
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                selectedFile = file;
+                document.getElementById('selectedFile').textContent = file.name;
+                
+                // Hiển thị preview nếu là ảnh
+                const filePreview = document.getElementById('filePreview');
+                filePreview.style.display = 'block';
+                
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        filePreview.innerHTML = `
+                            <img src="${e.target.result}" alt="Preview">
+                            <div class="file-info">File: ${file.name} (${(file.size / 1024).toFixed(1)} KB)</div>
+                        `;
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    filePreview.innerHTML = `
+                        <div class="file-info">File: ${file.name} (${(file.size / 1024).toFixed(1)} KB)</div>
+                    `;
+                }
+            }
+        }
+
+        // Xử lý phím Enter
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Tự động điều chỉnh chiều cao textarea
+        document.getElementById('chatInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        // Gửi tin nhắn
+        async function sendMessage() {
+            const chatInput = document.getElementById('chatInput');
+            const message = chatInput.value.trim();
+            
+            if (!message && !selectedFile) {
+                return;
+            }
+
+            // Thêm tin nhắn của user
+            addMessage(message, 'user', selectedFile);
+            
+            // Reset input
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+            selectedFile = null;
+            document.getElementById('selectedFile').textContent = '';
+            document.getElementById('filePreview').style.display = 'none';
+            
+            // Hiển thị typing indicator
+            showTypingIndicator();
+            
+            try {
+                // Gọi API Gemini
+                await callGeminiAPI(message, selectedFile);
+            } catch (error) {
+                console.error('Lỗi khi gọi API:', error);
+                addMessage('Xin lỗi, có lỗi xảy ra khi xử lý yêu cầu của bạn. Vui lòng thử lại sau.', 'agent');
+            } finally {
+                hideTypingIndicator();
+            }
+        }
+
+        // Thêm tin nhắn vào chat
+        function addMessage(content, sender, file = null) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('vi-VN');
+            
+            let messageContent = content;
+            if (file) {
+                messageContent += `\n📎 Đã đính kèm file: ${file.name}`;
+            }
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${sender === 'user' ? '👤' : '🍽️'}</div>
+                <div class="message-content">
+                    ${messageContent.replace(/\n/g, '<br>')}
+                    <div class="message-time">${timeString}</div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        // Hiển thị typing indicator
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'block';
+            scrollToBottom();
+        }
+
+        // Ẩn typing indicator
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+
+        // Gọi API Gemini
+        async function callGeminiAPI(message, file) {
+            try {
+                // Tạo prompt cho Food AI Agent
+                let prompt = `${message}`;
+
+                if (file) {
+                    prompt += `\n\nNgười dùng đã đính kèm file: ${file.name}`;
+                    if (file.type.startsWith('image/')) {
+                        prompt += '\n\nĐây là hình ảnh món ăn. Hãy phân tích và đưa ra nhận xét về món ăn này.';
+                    }
+                }
+
+                // Gọi API Gemini với streaming
+                const response = await fetch('/stream', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        input: [{
+                            role: 'user',
+                            content: prompt
+                        }]
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                // Xử lý streaming response từ ChatGoogleGenerativeAI
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullResponse = '';
+                
+                // Tạo message container cho agent
+                const chatMessages = document.getElementById('chatMessages');
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message agent';
+                messageDiv.innerHTML = `
+                    <div class="message-avatar">🍽️</div>
+                    <div class="message-content" id="agentResponse">
+                        <div class="message-time" id="agentTime"></div>
+                    </div>
+                `;
+                chatMessages.appendChild(messageDiv);
+                
+                const agentResponse = messageDiv.querySelector('#agentResponse');
+                const agentTime = messageDiv.querySelector('#agentTime');
+                
+                try {
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        
+                        const chunk = decoder.decode(value);
+                        const lines = chunk.split('\n');
+                        
+                        for (const line of lines) {
+                            if (line.trim()) {
+                                try {
+                                    const data = JSON.parse(line);
+                                    if (data.delta && data.delta.content) {
+                                        fullResponse += data.delta.content;
+                                        agentResponse.innerHTML = fullResponse.replace(/\n/g, '<br>') + 
+                                            '<div class="message-time">' + new Date().toLocaleTimeString('vi-VN') + '</div>';
+                                        scrollToBottom();
+                                    }
+                                } catch (e) {
+                                    // Bỏ qua các dòng không phải JSON
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    reader.releaseLock();
+                }
+                
+                scrollToBottom();
+                
+            } catch (error) {
+                console.error('Lỗi khi gọi API:', error);
+                addMessage('Xin lỗi, có lỗi xảy ra khi xử lý yêu cầu của bạn. Vui lòng thử lại sau.', 'agent');
+            }
+        }
+
+        // Cuộn xuống cuối chat
+        function scrollToBottom() {
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Hiển thị/ẩn nút scroll to bottom
+        document.getElementById('chatMessages').addEventListener('scroll', function() {
+            const scrollToBottomBtn = document.getElementById('scrollToBottom');
+            if (this.scrollTop + this.clientHeight < this.scrollHeight - 100) {
+                scrollToBottomBtn.style.display = 'flex';
+            } else {
+                scrollToBottomBtn.style.display = 'none';
+            }
+        });
+
+        // Khởi tạo
+        document.addEventListener('DOMContentLoaded', function() {
+            scrollToBottom();
+        });
+    </script>
+</body>
+</html>
