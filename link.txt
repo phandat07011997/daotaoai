@@ -1,0 +1,6 @@
+https://colab.research.google.com/drive/1WDtxntNunj8t9mFrNUK6nreNgt7lE8jy#scrollTo=kz8yta4iysOU
+https://cloud.dify.ai/app/137600db-a184-4a9b-a24d-9b973f0ebf7e/configuration
+https://github.com/agno-agi/agno/tree/main/cookbook/getting_started
+https://gamma.app/docs/Ngay-23-Code-Camp-Phat-Trien-Dich-Vu-AI-va-AI-Agent-p0vv8hx6u2n7cqr?mode=doc
+https://aistudio.google.com/prompts/new_chat
+https://platform.openai.com/docs/guides/text

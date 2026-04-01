@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stream API Interface</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .input-section {
+            margin-bottom: 30px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            font-family: inherit;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+        }
+        
+        .submit-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .submit-btn:hover {
+            background: #0056b3;
+        }
+        
+        .submit-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .response-section {
+            margin-top: 30px;
+        }
+        
+        .response-container {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 200px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+        
+        .loading {
+            color: #007bff;
+            font-style: italic;
+        }
+        
+        .error {
+            color: #dc3545;
+            background: #f8d7da;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        
+        .success {
+            color: #28a745;
+            background: #d4edda;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        
+        .status {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Stream API Interface</h1>
+        
+        <div class="input-section">
+            <label for="messageInput">Nhập nội dung tin nhắn:</label>
+            <textarea 
+                id="messageInput" 
+                placeholder="Nhập nội dung tin nhắn của bạn ở đây..."
+            >Viết bài thơ về Bác Hồ.</textarea>
+            
+            <button id="submitBtn" class="submit-btn" onclick="sendMessage()">
+                Gửi tin nhắn
+            </button>
+        </div>
+        
+        <div class="response-section">
+            <h3>Phản hồi từ API:</h3>
+            <div id="responseContainer" class="response-container">
+                <span class="loading">Chờ tin nhắn...</span>
+            </div>
+            <div id="statusContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        let isStreaming = false;
+        
+        async function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const submitBtn = document.getElementById('submitBtn');
+            const responseContainer = document.getElementById('responseContainer');
+            const statusContainer = document.getElementById('statusContainer');
+            
+            const message = messageInput.value.trim();
+            
+            if (!message) {
+                showError('Vui lòng nhập nội dung tin nhắn!');
+                return;
+            }
+            
+            if (isStreaming) {
+                return;
+            }
+            
+            // Reset UI
+            isStreaming = true;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Đang xử lý...';
+            responseContainer.innerHTML = '<span class="loading">Đang kết nối...</span>';
+            statusContainer.innerHTML = '';
+            
+            try {
+                const requestBody = {
+                    input: [
+                        {
+                            role: "user",
+                            content: message
+                        }
+                    ]
+                };
+                
+                const response = await fetch('/stream', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                // Xử lý stream response
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+                
+                responseContainer.innerHTML = '';
+                showStatus('Đang nhận dữ liệu...', 'info');
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    if (done) {
+                        break;
+                    }
+                    
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop(); // Giữ lại phần chưa hoàn chỉnh
+                    
+                    for (const line of lines) {
+                        if (line.trim()) {
+                            try {
+                                const event = JSON.parse(line);
+                                if (event.delta && event.delta.content) {
+                                    responseContainer.textContent += event.delta.content;
+                                    // Tự động scroll xuống
+                                    responseContainer.scrollTop = responseContainer.scrollHeight;
+                                }
+                            } catch (e) {
+                                console.log('Raw line:', line);
+                            }
+                        }
+                    }
+                }
+                
+                showStatus('Hoàn thành!', 'success');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showError(`Lỗi: ${error.message}`);
+            } finally {
+                // Reset UI
+                isStreaming = false;
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Gửi tin nhắn';
+            }
+        }
+        
+        function showError(message) {
+            const statusContainer = document.getElementById('statusContainer');
+            statusContainer.innerHTML = `<div class="error">${message}</div>`;
+        }
+        
+        function showStatus(message, type) {
+            const statusContainer = document.getElementById('statusContainer');
+            const statusClass = type === 'success' ? 'success' : 'status';
+            statusContainer.innerHTML = `<div class="${statusClass}">${message}</div>`;
+        }
+        
+        // Cho phép gửi bằng Enter
+        document.getElementById('messageInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html> 
